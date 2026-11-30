@@ -20,6 +20,8 @@ export function formatearFecha(texto) {
   if (!texto) {
     return '';
   }
+   // la API manda microsegundos (.123456) lo dejo solo en 3 decimales
+  const fecha = new Date(String(texto).replace(/(\.\d{3})\d+/, '$1'));
   if (isNaN(fecha.getTime())) {
     return ''; // la fecha no era válida
   }

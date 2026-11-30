@@ -18,6 +18,22 @@ const TIEMPO_MAXIMO = 8000; // si la API no contesta en 8 segundos, doy error
 //AJUSTES
 // *Las direciones quedan muy mal en la pantalla de la app. buscar si se pueden ocultar o poner en otra línea:
 
+// deja la dirección limpia: sin espacios, sin "/" al final y con http:// delante
+export function limpiarUrl(url) {
+  let u = (url || '').trim();
+  while (u.endsWith('/')) {
+    u = u.slice(0, -1);
+  }
+  if (u !== '' && !/^https?:\/\//i.test(u)) {
+    u = 'http://' + u; // si se olvidan del http:// lo pongo yo
+  }
+  return u;
+}
+
+export function setUrlBase(url) {
+  urlBase = limpiarUrl(url);
+}
+
 export function getUrlBase() {
   return urlBase;
 }
@@ -50,6 +66,10 @@ async function peticion(metodo, ruta, cuerpo) {
     err.status = 0;
     throw err;
   }
+
+    // AbortController (sirve para cortar la petición si tarda demasiado).
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
 
 
   const cabeceras = { 'Content-Type': 'application/json' };
@@ -146,6 +166,28 @@ export function historialConsumible(idArticulo) {
 
 export function maquinaPorQr(codigo) {
   return peticion('GET', '/maquinas/qr/' + encodeURIComponent(limpiarCodigo(codigo)));
+}
+
+// filtros: { estado, idArticulo, mias }
+
+export function listarMaquinas(filtros) {
+  const f = filtros || {};
+  const parametros = [];
+  if (f.estado) {
+    parametros.push('estado=' + encodeURIComponent(f.estado));
+  }
+  if (f.idArticulo) {
+    parametros.push('id_articulo=' + f.idArticulo);
+  }
+  if (f.mias) {
+    parametros.push('mias=true');
+  }
+  const texto = parametros.length > 0 ? '?' + parametros.join('&') : '';
+  return peticion('GET', '/maquinas' + texto);
+}
+
+export function cogerMaquina(idMaquina) {
+  return peticion('POST', '/maquinas/' + idMaquina + '/prestamo');
 }
 
 

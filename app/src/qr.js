@@ -6,6 +6,13 @@
 //   MAQ-0001  -> máquina o herramienta (una unidad concreta)
 // *A TENER EN CUENTA: las etiquetas QR reales que se impriman tienen que seguir esta regla.
 
+// Envía eñ codigo limpio a la URL
+export function limpiarCodigo(texto) {
+  if (!texto) {
+    return '';
+  }
+  return String(texto).trim().toUpperCase();
+}
 
 // devuelve 'consumible', 'maquina' o null si el código no es de GestorMaterial
 export function tipoDeQr(texto) {

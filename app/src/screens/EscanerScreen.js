@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buscarPorQr } from '../api';
 import Boton from '../Boton';
 import { colores, coloresEstado, estilos } from '../tema';
-import { etiquetaEstado, formatearFecha } from '../formato';
+import { etiquetaEstado, formatearFecha} from '../formato';
 
 export default function EscanerScreen() {
   const [permiso, pedirPermiso] = useCameraPermissions(); // permiso de la cámara

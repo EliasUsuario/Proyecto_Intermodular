@@ -34,31 +34,38 @@ export default function App() {
   const [aviso, setAviso] = useState(''); // mensaje para el login (por ejemplo "sesión caducada")
 
   // esto se ejecuta una sola vez, al abrir la app
-  useEffect(() => {
+useEffect(() => {
     async function arrancar() {
-      // dirección de la API: la guardada o, si no hay, la de config.js
-      const urlGuardada = await leerUrl();
-      setUrlBase(urlGuardada || URL_API_POR_DEFECTO);
+      try {
+        // dirección de la API: la guardada o, si no hay, la de config.js
+        const urlGuardada = await leerUrl();
+        setUrlBase(urlGuardada || URL_API_POR_DEFECTO);
 
-      // si había una sesión guardada la recupero
-      const guardada = await leerSesion();
-      if (guardada && guardada.token) {
-        setToken(guardada.token);
-        setSesion(guardada);
+        // si había una sesión guardada la recupero
+        const guardada = await leerSesion();
+        if (guardada && guardada.token) {
+          setToken(guardada.token);
+          setSesion(guardada);
+        }
+
+        // si la API dice que el token no vale (401), cierro la sesión
+        setAlCaducar(() => {
+          borrarSesion();
+          setToken(null);
+          setSesion(null);
+          setAviso('La sesión ha caducado. Vuelve a iniciar sesión.');
+        });
+      } catch (e) {
+        console.log('ERROR EN ARRANCAR:', e);
+      } finally {
+        setCargando(false);
       }
-
-      // si la API dice que el token no vale (401), cierro la sesión
-      setAlCaducar(() => {
-        borrarSesion();
-        setToken(null);
-        setSesion(null);
-        setAviso('La sesión ha caducado. Vuelve a iniciar sesión.');
-      });
-
-      setCargando(false);
     }
     arrancar();
   }, []);
+
+
+  // guarda la sesión al hacer login
 
   // guarda la sesión al hacer login
   async function iniciarSesion(datos) {
