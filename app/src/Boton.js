@@ -5,7 +5,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { colores } from './tema';
 
-export default function Boton({ texto, onPress, tipo = 'principal', deshabilitado = false, cargando = false, style, estiloTexto }) {
+export default function Boton({ texto, onPress, tipo = 'principal', deshabilitado = false, cargando = false, style, estiloTexto, etiqueta }) {
   // si está cargando o deshabilitado no se puede pulsar
   const bloqueado = deshabilitado || cargando;
 
@@ -24,7 +24,7 @@ export default function Boton({ texto, onPress, tipo = 'principal', deshabilitad
       onPress={onPress}
       disabled={bloqueado}
       accessibilityRole="button"
-      accessibilityLabel={texto}
+      accessibilityLabel={etiqueta || texto}
       style={({ pressed }) => [
         estilos.boton,
         { backgroundColor: fondo, opacity: bloqueado ? 0.5 : pressed ? 0.85 : 1 },

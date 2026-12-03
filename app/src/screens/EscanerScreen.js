@@ -1,11 +1,11 @@
 // EscanerScreen.js - lee un QR con la cámara y enseña qué material o máquina es
 // Alumno: Elías Martínez
 //
-// De momento solo enseña los datos. Los botones de acción (+1 / -1, coger, devolver)
-// se añadirán en los siguientes pasos.
+// Si es un consumible (CON-...) abre su ficha con los botones +1 / -1.
+// Si es una máquina (MAQ-...) enseña de momento sus datos aquí (coger y devolver llegan en el siguiente paso).
 // Si la cámara falla (o en el emulador) se puede escribir el código a mano.
 
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -18,15 +18,16 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { buscarPorQr } from '../api';
 import Boton from '../Boton';
 import { colores, coloresEstado, estilos } from '../tema';
-import { etiquetaEstado, formatearFecha} from '../formato';
+import { etiquetaEstado, formatearFecha } from '../formato';
 
-export default function EscanerScreen() {
+export default function EscanerScreen({ navigation }) {
   const [permiso, pedirPermiso] = useCameraPermissions(); // permiso de la cámara
   const insets = useSafeAreaInsets();
 
@@ -44,13 +45,22 @@ export default function EscanerScreen() {
     setBuscando(true);
     setError('');
     setResultado(null);
+    let abriendoFicha = false;
     try {
       const respuesta = await buscarPorQr(codigo);
-      setResultado(respuesta);
+      if (respuesta.tipo === 'consumible') {
+        // los consumibles tienen su propia pantalla con los botones +1 / -1
+        abriendoFicha = true;
+        navigation.navigate('Consumible', { datos: respuesta.datos });
+      } else {
+        setResultado(respuesta);
+      }
     } catch (e) {
       setError(e.message);
     } finally {
-      setBuscando(false);
+      if (!abriendoFicha) {
+        setBuscando(false); // si abro la ficha dejo la ruedecita hasta que se cambie de pantalla
+      }
     }
   }
 
@@ -74,10 +84,18 @@ export default function EscanerScreen() {
   // vuelve a dejar la cámara lista para otro QR
   function escanearOtro() {
     bloqueo.current = false;
+    setBuscando(false);
     setResultado(null);
     setError('');
     setCodigoManual('');
   }
+
+  // cada vez que esta pantalla vuelve a verse (por ejemplo al volver de la ficha de un consumible) la dejo lista para escanear otro.
+  useFocusEffect(
+    useCallback(() => {
+      escanearOtro();
+    }, [])
+  );
 
   const camaraLista = permiso !== null && permiso.granted;
 
@@ -145,11 +163,7 @@ export default function EscanerScreen() {
 
         {!buscando && resultado !== null && (
           <>
-            {resultado.tipo === 'consumible' ? (
-              <TarjetaConsumible datos={resultado.datos} />
-            ) : (
-              <TarjetaMaquina datos={resultado.datos} />
-            )}
+            <TarjetaMaquina datos={resultado.datos} />
             <Boton texto="Escanear otro" onPress={escanearOtro} style={{ marginTop: 16 }} />
           </>
         )}
@@ -178,29 +192,6 @@ export default function EscanerScreen() {
         )}
       </ScrollView>
     </KeyboardAvoidingView>
-  );
-}
-
-// ficha de un consumible: lo importante es cuánto se puede coger
-function TarjetaConsumible({ datos }) {
-  const stockBajo = datos.stock_actual < datos.stock_minimo;
-  return (
-    <View style={propios.tarjeta}>
-      <Text style={propios.nombre}>{datos.nombre}</Text>
-      <Text style={estilos.textoSecundario}>{datos.categoria || 'Sin categoría'}</Text>
-
-      <Text style={propios.cifra}>
-        {datos.disponible} <Text style={propios.unidad}>{datos.unidad_medida} disponibles</Text>
-      </Text>
-
-      {datos.stock_reservado > 0 && (
-        <Text style={estilos.textoSecundario}>
-          Hay {datos.stock_actual} en total y {datos.stock_reservado} están reservados por gerencia.
-        </Text>
-      )}
-      {stockBajo && <Etiqueta texto="Stock bajo" color={colores.error} />}
-      <Text style={[estilos.textoSecundario, { marginTop: 10, fontSize: 13 }]}>Código {datos.codigo_qr}</Text>
-    </View>
   );
 }
 
@@ -286,17 +277,6 @@ const propios = StyleSheet.create({
     fontSize: 24,
     fontWeight: '800',
     color: colores.tinta,
-  },
-  cifra: {
-    fontSize: 44,
-    fontWeight: '800',
-    color: colores.tinta,
-    marginVertical: 8,
-  },
-  unidad: {
-    fontSize: 18,
-    fontWeight: '500',
-    color: colores.gris,
   },
   etiqueta: {
     alignSelf: 'flex-start',

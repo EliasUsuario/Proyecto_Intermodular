@@ -19,6 +19,8 @@ import { borrarSesion, guardarSesion, leerSesion, leerUrl } from './src/almacen'
 import LoginScreen from './src/screens/LoginScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import EscanerScreen from './src/screens/EscanerScreen';
+import ConsumibleScreen from './src/screens/ConsumibleScreen';
+import HistorialScreen from './src/screens/HistorialScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -34,38 +36,31 @@ export default function App() {
   const [aviso, setAviso] = useState(''); // mensaje para el login (por ejemplo "sesión caducada")
 
   // esto se ejecuta una sola vez, al abrir la app
-useEffect(() => {
+  useEffect(() => {
     async function arrancar() {
-      try {
-        // dirección de la API: la guardada o, si no hay, la de config.js
-        const urlGuardada = await leerUrl();
-        setUrlBase(urlGuardada || URL_API_POR_DEFECTO);
+      // dirección de la API: la guardada o, si no hay, la de config.js
+      const urlGuardada = await leerUrl();
+      setUrlBase(urlGuardada || URL_API_POR_DEFECTO);
 
-        // si había una sesión guardada la recupero
-        const guardada = await leerSesion();
-        if (guardada && guardada.token) {
-          setToken(guardada.token);
-          setSesion(guardada);
-        }
-
-        // si la API dice que el token no vale (401), cierro la sesión
-        setAlCaducar(() => {
-          borrarSesion();
-          setToken(null);
-          setSesion(null);
-          setAviso('La sesión ha caducado. Vuelve a iniciar sesión.');
-        });
-      } catch (e) {
-        console.log('ERROR EN ARRANCAR:', e);
-      } finally {
-        setCargando(false);
+      // si había una sesión guardada la recupero
+      const guardada = await leerSesion();
+      if (guardada && guardada.token) {
+        setToken(guardada.token);
+        setSesion(guardada);
       }
+
+      // si la API dice que el token no vale (401), cierro la sesión
+      setAlCaducar(() => {
+        borrarSesion();
+        setToken(null);
+        setSesion(null);
+        setAviso('La sesión ha caducado. Vuelve a iniciar sesión.');
+      });
+
+      setCargando(false);
     }
     arrancar();
   }, []);
-
-
-  // guarda la sesión al hacer login
 
   // guarda la sesión al hacer login
   async function iniciarSesion(datos) {
@@ -108,6 +103,24 @@ useEffect(() => {
                 component={EscanerScreen}
                 options={{
                   title: 'Escanear QR',
+                  headerStyle: { backgroundColor: colores.azul },
+                  headerTintColor: colores.blanco,
+                }}
+              />
+              <Stack.Screen
+                name="Consumible"
+                component={ConsumibleScreen}
+                options={{
+                  title: 'Consumible',
+                  headerStyle: { backgroundColor: colores.azul },
+                  headerTintColor: colores.blanco,
+                }}
+              />
+              <Stack.Screen
+                name="Historial"
+                component={HistorialScreen}
+                options={{
+                  title: 'Histórico de movimientos',
                   headerStyle: { backgroundColor: colores.azul },
                   headerTintColor: colores.blanco,
                 }}
