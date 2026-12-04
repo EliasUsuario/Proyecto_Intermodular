@@ -18,42 +18,40 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { buscarPorQr } from '../api';
 import Boton from '../Boton';
-import { colores, coloresEstado, estilos } from '../tema';
-import { etiquetaEstado, formatearFecha } from '../formato';
+import { colores, estilos } from '../tema';
 
 export default function EscanerScreen({ navigation }) {
   const [permiso, pedirPermiso] = useCameraPermissions(); // permiso de la cámara
+  const enfocada = useIsFocused(); // true si esta pantalla es la que se está viendo
   const insets = useSafeAreaInsets();
 
   const [codigoManual, setCodigoManual] = useState('');
   const [buscando, setBuscando] = useState(false);
-  const [resultado, setResultado] = useState(null); // { tipo, datos }
   const [error, setError] = useState('');
 
-  // La cámara lee el mismo QR muchas veces por segundo. Esta variable hace que solo se procese una lectura hasta que el usuario pulse "Escanear otro".
-  // (uso useRef porque cambia al momento, sin esperar a que se repinte la pantalla)
+  // Por lo que he leido, la cámara lee el mismo QR muchas veces por segundo. 
+  // Esta variable hace que solo se procese una lectura hasta que el usuario pulse "Escanear otro". (uso useRef porque cambia al momento, sin esperar a que se repinte la pantalla)
   const bloqueo = useRef(false);
 
   async function buscar(codigo) {
     bloqueo.current = true;
     setBuscando(true);
     setError('');
-    setResultado(null);
     let abriendoFicha = false;
     try {
       const respuesta = await buscarPorQr(codigo);
+      abriendoFicha = true;
+      // cada tipo tiene su propia pantalla
       if (respuesta.tipo === 'consumible') {
-        // los consumibles tienen su propia pantalla con los botones +1 / -1
-        abriendoFicha = true;
         navigation.navigate('Consumible', { datos: respuesta.datos });
       } else {
-        setResultado(respuesta);
+        navigation.navigate('Maquina', { datos: respuesta.datos });
       }
     } catch (e) {
       setError(e.message);
@@ -85,25 +83,41 @@ export default function EscanerScreen({ navigation }) {
   function escanearOtro() {
     bloqueo.current = false;
     setBuscando(false);
-    setResultado(null);
     setError('');
     setCodigoManual('');
   }
 
-  // cada vez que esta pantalla vuelve a verse (por ejemplo al volver de la ficha de un consumible) la dejo lista para escanear otro.
+  // cada vez que esta pantalla vuelve a verse (por ejemplo al volver de una ficha) la dejo lista para escanear otro
   useFocusEffect(
     useCallback(() => {
       escanearOtro();
     }, [])
   );
 
-  const camaraLista = permiso !== null && permiso.granted;
-
   return (
     <KeyboardAvoidingView style={estilos.pantalla} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {/* parte de arriba: la cámara */}
       <View style={propios.camara}>
-        {camaraLista ? (
+        {permiso === null ? (
+          <View style={propios.sinCamara}>
+            <ActivityIndicator color={colores.blanco} />
+          </View>
+        ) : !permiso.granted ? (
+          <View style={propios.sinCamara}>
+            <Text style={propios.textoSinCamara}>Hace falta el permiso de la cámara para leer los códigos QR.</Text>
+            {permiso.canAskAgain ? (
+              <Boton texto="Dar permiso" tipo="acento" onPress={pedirPermiso} style={{ marginTop: 16 }} />
+            ) : (
+              <Boton
+                texto="Abrir los ajustes del móvil"
+                tipo="acento"
+                onPress={() => Linking.openSettings()}
+                style={{ marginTop: 16 }}
+              />
+            )}
+          </View>
+        ) : enfocada ? (
+          // la cámara solo está montada mientras esta pantalla se ve (en Expob se recomienda no dejarla activa en pantallas que están por debajo de otras)
           <>
             <CameraView
               style={StyleSheet.absoluteFill}
@@ -114,32 +128,10 @@ export default function EscanerScreen({ navigation }) {
             {/* marco para saber dónde apuntar */}
             <View style={propios.marco} pointerEvents="none" />
           </>
-        ) : (
-          <View style={propios.sinCamara}>
-            {permiso === null ? (
-              <ActivityIndicator color={colores.blanco} />
-            ) : (
-              <>
-                <Text style={propios.textoSinCamara}>
-                  Hace falta el permiso de la cámara para leer los códigos QR.
-                </Text>
-                {permiso.canAskAgain ? (
-                  <Boton texto="Dar permiso" tipo="acento" onPress={pedirPermiso} style={{ marginTop: 16 }} />
-                ) : (
-                  <Boton
-                    texto="Abrir los ajustes del móvil"
-                    tipo="acento"
-                    onPress={() => Linking.openSettings()}
-                    style={{ marginTop: 16 }}
-                  />
-                )}
-              </>
-            )}
-          </View>
-        )}
+        ) : null}
       </View>
 
-      {/* parte de abajo: resultado, error o ayuda (cerca del pulgar) */}
+      {/* parte de abajo: error o ayuda (cerca del pulgar) */}
       <ScrollView
         style={propios.panel}
         contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 20 }}
@@ -161,18 +153,11 @@ export default function EscanerScreen({ navigation }) {
           </>
         )}
 
-        {!buscando && resultado !== null && (
-          <>
-            <TarjetaMaquina datos={resultado.datos} />
-            <Boton texto="Escanear otro" onPress={escanearOtro} style={{ marginTop: 16 }} />
-          </>
-        )}
-
-        {!buscando && error === '' && resultado === null && (
+        {!buscando && error === '' && (
           <>
             <Text style={estilos.texto}>Apunta al QR del material o de la herramienta.</Text>
             <Text style={[estilos.textoSecundario, { marginTop: 18, marginBottom: 6 }]}>
-              ¿No lo lee? Escribe el código (por ejemplo CON-0001).
+              ¿No lo lee? Escribe el código (por ejemplo CON-0001 o MAQ-0001).
             </Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TextInput
@@ -192,42 +177,6 @@ export default function EscanerScreen({ navigation }) {
         )}
       </ScrollView>
     </KeyboardAvoidingView>
-  );
-}
-
-// ficha de una máquina: lo importante es en qué estado está y quién la tiene
-function TarjetaMaquina({ datos }) {
-  return (
-    <View style={propios.tarjeta}>
-      <Text style={propios.nombre}>{datos.nombre}</Text>
-      <Text style={estilos.textoSecundario}>{datos.categoria || 'Sin categoría'}</Text>
-      {datos.numero_serie ? <Text style={estilos.textoSecundario}>Nº de serie {datos.numero_serie}</Text> : null}
-
-      <Etiqueta texto={etiquetaEstado(datos.estado)} color={coloresEstado[datos.estado] || colores.gris} />
-
-      {datos.estado === 'en_uso' && datos.titular ? (
-        <Text style={[estilos.texto, { marginTop: 10 }]}>
-          La tiene {datos.titular}
-          {formatearFecha(datos.fecha_salida) !== '' ? ' desde el ' + formatearFecha(datos.fecha_salida) : ''}.
-        </Text>
-      ) : null}
-      {datos.estado === 'reservada' ? (
-        <Text style={[estilos.texto, { marginTop: 10 }]}>Está reservada por gerencia, no se puede coger.</Text>
-      ) : null}
-      {datos.estado === 'en_mantenimiento' ? (
-        <Text style={[estilos.texto, { marginTop: 10 }]}>Está en mantenimiento hasta que el administrador la revise.</Text>
-      ) : null}
-      <Text style={[estilos.textoSecundario, { marginTop: 10, fontSize: 13 }]}>Código {datos.codigo_qr}</Text>
-    </View>
-  );
-}
-
-// etiqueta de color (estado, aviso de stock bajo...)
-function Etiqueta({ texto, color }) {
-  return (
-    <View style={[propios.etiqueta, { backgroundColor: color }]}>
-      <Text style={propios.textoEtiqueta}>{texto}</Text>
-    </View>
   );
 }
 
@@ -265,29 +214,5 @@ const propios = StyleSheet.create({
     backgroundColor: colores.fondo,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-  },
-  tarjeta: {
-    backgroundColor: colores.blanco,
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: colores.borde,
-  },
-  nombre: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: colores.tinta,
-  },
-  etiqueta: {
-    alignSelf: 'flex-start',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginTop: 12,
-  },
-  textoEtiqueta: {
-    color: colores.blanco,
-    fontSize: 16,
-    fontWeight: '700',
   },
 });

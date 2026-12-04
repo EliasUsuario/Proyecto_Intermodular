@@ -3,19 +3,30 @@
 // Alumno: Elías Martínez
 // El botón de escanear va abajo y grande, para poder pulsarlo con el pulgar.
 
-import { useContext } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SesionContext } from '../sesion';
 import { colores, estilos } from '../tema';
 import Boton from '../Boton';
-import { getUrlBase } from '../api';
+import { getUrlBase, listarMaquinas } from '../api';
 
 export default function HomeScreen({ navigation }) {
   const { sesion, cerrarSesion } = useContext(SesionContext);
   const insets = useSafeAreaInsets();
   const esAdmin = sesion.rol === 'administrador';
+  const [numMias, setNumMias] = useState(null); // cuántas máquinas tengo cogidas (null = aún no se sabe)
+
+  // cada vez que se vuelve a ver el inicio pregunto cuántas máquinas tengo
+  useFocusEffect(
+    useCallback(() => {
+      listarMaquinas({ mias: true })
+        .then((lista) => setNumMias(lista.length))
+        .catch(() => setNumMias(null)); // si falla no pasa nada, el botón sale sin número
+    }, [])
+  );
 
   return (
     <View style={[estilos.pantalla, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 20, paddingHorizontal: 24 }]}>
@@ -36,7 +47,12 @@ export default function HomeScreen({ navigation }) {
         />
       </View>
 
-      {/* abajo: cerrar sesión y la dirección del servidor */}
+      {/* abajo: mis máquinas, cerrar sesión y la dirección del servidor */}
+      <Boton
+        texto={numMias === null ? 'Mis máquinas' : 'Mis máquinas (' + numMias + ')'}
+        onPress={() => navigation.navigate('MisMaquinas')}
+        style={{ marginBottom: 12 }}
+      />
       <Boton texto="Cerrar sesión" tipo="secundario" onPress={cerrarSesion} />
       <Text style={[estilos.textoSecundario, { marginTop: 12, textAlign: 'center', fontSize: 13 }]}>
         Servidor: {getUrlBase()}

@@ -21,6 +21,8 @@ import HomeScreen from './src/screens/HomeScreen';
 import EscanerScreen from './src/screens/EscanerScreen';
 import ConsumibleScreen from './src/screens/ConsumibleScreen';
 import HistorialScreen from './src/screens/HistorialScreen';
+import MaquinaScreen from './src/screens/MaquinaScreen';
+import MisMaquinasScreen from './src/screens/MisMaquinasScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -112,6 +114,24 @@ export default function App() {
                 component={ConsumibleScreen}
                 options={{
                   title: 'Consumible',
+                  headerStyle: { backgroundColor: colores.azul },
+                  headerTintColor: colores.blanco,
+                }}
+              />
+              <Stack.Screen
+                name="Maquina"
+                component={MaquinaScreen}
+                options={{
+                  title: 'Máquina',
+                  headerStyle: { backgroundColor: colores.azul },
+                  headerTintColor: colores.blanco,
+                }}
+              />
+              <Stack.Screen
+                name="MisMaquinas"
+                component={MisMaquinasScreen}
+                options={{
+                  title: 'Mis máquinas',
                   headerStyle: { backgroundColor: colores.azul },
                   headerTintColor: colores.blanco,
                 }}
