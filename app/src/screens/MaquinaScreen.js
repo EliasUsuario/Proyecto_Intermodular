@@ -6,7 +6,7 @@
 // Los botones salen según el estado de la máquina y quién eres:
 // - Disponible = "Coger"
 // - En uso por mí (o soy admin) = "Devolver" (con la opción de reportar daños)
-// - Reservada / en mantenimiento = solo se explica por qué no se puede coger
+// maqscree- Reservada / en mantenimiento = solo se explica por qué no se puede coger
 
 import { useContext, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
