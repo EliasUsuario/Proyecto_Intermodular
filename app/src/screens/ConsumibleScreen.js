@@ -16,7 +16,7 @@ import { colores, estilos } from '../tema';
 import { cantidadConUnidad } from '../formato';
 
 export default function ConsumibleScreen({ route, navigation }) {
-  const { datos } = route.params; // el consumible que ha encontrado el escáner
+  const { datos, textoVolver } = route.params; // el consumible y (si viene de una lista) el texto del botón de volver
   const { sesion } = useContext(SesionContext);
   const insets = useSafeAreaInsets();
   const esAdmin = sesion.rol === 'administrador';
@@ -155,7 +155,7 @@ export default function ConsumibleScreen({ route, navigation }) {
         </Pressable>
 
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Boton texto="Escanear otro" tipo="secundario" onPress={() => navigation.goBack()} style={{ flex: 1 }} />
+          <Boton texto={textoVolver || 'Escanear otro'} tipo="secundario" onPress={() => navigation.goBack()} style={{ flex: 1 }} />
           {esAdmin && (
             <Boton
               texto="Ver histórico"

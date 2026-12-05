@@ -23,6 +23,8 @@ import ConsumibleScreen from './src/screens/ConsumibleScreen';
 import HistorialScreen from './src/screens/HistorialScreen';
 import MaquinaScreen from './src/screens/MaquinaScreen';
 import MisMaquinasScreen from './src/screens/MisMaquinasScreen';
+import AlmacenScreen from './src/screens/AlmacenScreen';
+import IncidenciasScreen from './src/screens/IncidenciasScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -145,6 +147,29 @@ export default function App() {
                   headerTintColor: colores.blanco,
                 }}
               />
+              {/* pantallas solo para el administrador: el operario ni siquiera las tiene en la navegación */}
+              {sesion.rol === 'administrador' && (
+                <>
+                  <Stack.Screen
+                    name="Almacen"
+                    component={AlmacenScreen}
+                    options={{
+                      title: 'Almacén',
+                      headerStyle: { backgroundColor: colores.azul },
+                      headerTintColor: colores.blanco,
+                    }}
+                  />
+                  <Stack.Screen
+                    name="Incidencias"
+                    component={IncidenciasScreen}
+                    options={{
+                      title: 'Incidencias',
+                      headerStyle: { backgroundColor: colores.azul },
+                      headerTintColor: colores.blanco,
+                    }}
+                  />
+                </>
+              )}
             </>
           )}
         </Stack.Navigator>

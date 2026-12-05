@@ -19,7 +19,7 @@ import { colores, coloresEstado, estilos } from '../tema';
 import { etiquetaEstado, formatearFecha } from '../formato';
 
 export default function MaquinaScreen({ route, navigation }) {
-  const { datos, desdeLista } = route.params; // la máquina que viene del escáner o de la lista
+  const { datos, textoVolver } = route.params; // la máquina y (si viene de una lista) el texto del botón de volver
   const { sesion } = useContext(SesionContext);
   const insets = useSafeAreaInsets();
   const esAdmin = sesion.rol === 'administrador';
@@ -191,7 +191,7 @@ export default function MaquinaScreen({ route, navigation }) {
         )}
 
         <Boton
-          texto={desdeLista ? 'Volver a mis máquinas' : 'Escanear otro'}
+          texto={textoVolver || 'Escanear otro'}
           tipo="secundario"
           onPress={() => navigation.goBack()}
           style={{ marginTop: puedeCoger ? 12 : 0 }}

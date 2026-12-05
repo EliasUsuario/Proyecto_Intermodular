@@ -68,7 +68,7 @@ export default function MisMaquinasScreen({ navigation }) {
         }
         renderItem={({ item }) => (
           <Pressable
-            onPress={() => navigation.navigate('Maquina', { datos: item, desdeLista: true })}
+            onPress={() => navigation.navigate('Maquina', { datos: item, textoVolver: 'Volver a mis máquinas' })}
             accessibilityRole="button"
             accessibilityLabel={'Abrir ' + item.nombre}
             style={({ pressed }) => [propios.tarjeta, pressed && { opacity: 0.85 }]}
